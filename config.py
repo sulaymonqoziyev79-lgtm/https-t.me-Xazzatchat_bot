@@ -1,7 +1,8 @@
 import os
- from dataclasses import dataclass, field
+from dataclasses import dataclass, field
 
-def admin_ids: list = field(default_factory=list)
+def parse_admin_ids(value: str) -> set:
+    result = set()
     for item in value.split(","):
         item = item.strip()
         if item:
@@ -20,6 +21,6 @@ class Settings:
     database_path: str = os.getenv("DATABASE_PATH", "data/xazzatchat.sqlite3")
     context_limit: int = max(4, min(int(os.getenv("CONTEXT_LIMIT", "12")), 30))
     log_level: str = os.getenv("LOG_LEVEL", "INFO")
-    admin_ids: set = parse_admin_ids(os.getenv("ADMIN_IDS", ""))
+    admin_ids: set = field(default_factory=lambda: parse_admin_ids(os.getenv("ADMIN_IDS", "")))
 
 settings = Settings()
