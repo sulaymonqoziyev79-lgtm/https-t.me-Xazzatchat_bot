@@ -1,8 +1,7 @@
 import os
  from dataclasses import dataclass, field
 
-def parse_admin_ids(value: str):
-    result = set()
+def admin_ids: list = field(default_factory=list)
     for item in value.split(","):
         item = item.strip()
         if item:
