@@ -1,5 +1,5 @@
 import os
-from dataclasses import dataclass
+ from dataclasses import dataclass, field
 
 def parse_admin_ids(value: str):
     result = set()
