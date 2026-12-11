@@ -26,8 +26,8 @@ def is_admin(user_id: int) -> bool:
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.effective_message.reply_text(
-        "Salom! Men Xazzatchat AI botiman. Guruhda meni @username bilan "
-        "eslating yoki xabarimga javob bering. /help — buyruqlar."
+        "Salom! Men Xazzatchat AI botiman 😄 Guruhga qo'shing — "
+        "har bir xabaringizga javob beraman. /help — buyruqlar."
     )
 
 async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -37,8 +37,8 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "/privacy — xotira va ma'lumotlar haqida\n"
         "/forget — siz haqingizdagi saqlangan xotirani o'chirish\n"
         "/status — bot holati (admin)\n\n"
-        "Guruhda botga @username orqali murojaat qiling yoki uning "
-        "xabariga Reply qiling. Bot AI ekanini yashirmaydi."
+        "Guruhga qo'shsangiz, bot har bir xabarga javob beradi. "
+        "Bot AI ekanini yashirmaydi."
     )
 
 async def privacy(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -75,22 +75,13 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     msg = update.effective_message
     chat = update.effective_chat
     user = update.effective_user
-    if not msg or not msg.text or not chat or not user or user.is_bot:
+    if not msg or not chat or not user or user.is_bot:
         return
-    if chat.type not in (ChatType.GROUP, ChatType.SUPERGROUP):
-        return
+    text = (msg.text or msg.caption or "").strip()
+    if not text:
+        text = "(foydalanuvchi matnsiz xabar yubordi: rasm, stiker yoki fayl)"
 
     bot_username = context.bot.username or ""
-    text = msg.text.strip()
-    mentioned = bool(bot_username) and f"@{bot_username.lower()}" in text.lower()
-    replied = bool(
-        msg.reply_to_message
-        and msg.reply_to_message.from_user
-        and msg.reply_to_message.from_user.id == context.bot.id
-    )
-    if not mentioned and not replied:
-        return
-
     clean = text
     if bot_username:
         import re
@@ -100,13 +91,16 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not clean and msg.reply_to_message:
         clean = msg.reply_to_message.text or ""
     if not clean:
-        await msg.reply_text("Savolingizni yozing.")
-        return
+        clean = "Salom!"
 
-    # Faqat botga aniq murojaat qilingan suhbat bo'lagi saqlanadi.
+    # Har bir xabarga javob beriladi; AI xato bersa ham, bot jim qolmaydi.
     db.save_message(chat.id, user.id, user.full_name, "user", clean)
     history = db.get_context(chat.id, limit=settings.context_limit)
-    answer = await ai.reply(clean, history)
+    try:
+        answer = await ai.reply(clean, history)
+    except Exception:
+        log.exception("AI javobida kutilmagan xato")
+        answer = "Voy, miyam biroz qizib ketdi 😅 Yana bir marta yozing-chi!"
     db.save_message(chat.id, context.bot.id, "Xazzatchat AI", "assistant", answer)
     await msg.reply_text(answer)
 
@@ -123,7 +117,7 @@ def main():
     app.add_handler(CommandHandler("privacy", privacy))
     app.add_handler(CommandHandler("forget", forget))
     app.add_handler(CommandHandler("status", status))
-    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
+    app.add_handler(MessageHandler((filters.TEXT | filters.CAPTION | filters.Sticker.ALL | filters.PHOTO) & ~filters.COMMAND, handle_message))
     app.add_error_handler(error_handler)
     log.info("Xazzatchat AI ishga tushmoqda")
     app.run_polling(allowed_updates=Update.ALL_TYPES)
