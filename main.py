@@ -12,6 +12,10 @@ logging.basicConfig(
     format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
     level=getattr(logging, settings.log_level.upper(), logging.INFO),
 )
+# httpx URL lariga bot tokeni kiradi, shuning uchun loglardan yashiramiz
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
+
 log = logging.getLogger("xazzatchat")
 
 db = Database(settings.database_path)
